@@ -7,7 +7,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import SettingsModal from "@/components/SettingsModal";
 import UnifiedSettings from "@/components/UnifiedSettings";
 import { SearchEngine, defaultSearchEngines, mergeBuiltinEngines } from "@/lib/defaultSearchEngines";
-import { getStoredValue, setStoredValue, migrateLocalStorageToSync } from "@/lib/storage";
+import { getStoredValue, getSyncedValue, setStoredValue, migrateLocalStorageToSync } from "@/lib/storage";
 import {
   deleteQuickLinkGroup,
   renameQuickLink,
@@ -111,7 +111,10 @@ const Index = () => {
         'openSearchInNewTab',
         'openSearchInNewTabNewTab',
         'openSearchInNewTabPopup',
+        'googleSearchToolbarEnabled',
       ]);
+
+      await getSyncedValue<boolean>('googleSearchToolbarEnabled', true);
 
       const fallbackEngineId = defaultSearchEngines.find(e => e.isDefault)?.id || "google";
       const [storedEngines, storedLinks, storedGroups, storedEngineId] = await Promise.all([

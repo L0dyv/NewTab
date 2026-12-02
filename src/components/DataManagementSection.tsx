@@ -169,10 +169,10 @@ export default function DataManagementSection({ onSettingsChanged }: DataManagem
   };
 
   // 确认重置
-  const confirmReset = () => {
+  const confirmReset = async () => {
     setShowResetConfirm(false);
     try {
-      resetAllSettings();
+      await resetAllSettings();
       setSuccess(t('importExport.settingsReset'));
       onSettingsChanged?.();
       setTimeout(() => {

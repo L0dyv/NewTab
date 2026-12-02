@@ -29,6 +29,8 @@ export interface ExportedSettings {
     openSearchInNewTabNewTab?: boolean;
     /** 新标签页打开搜索结果（仅 popup） */
     openSearchInNewTabPopup?: boolean;
+    /** 是否在 Google 搜索结果页显示快捷切换栏 */
+    googleSearchToolbarEnabled?: boolean;
     /** 快速链接分组 */
     quickLinkGroups?: QuickLinkGroup[];
 }
@@ -91,6 +93,11 @@ export function getAllSettings(): ExportedSettings {
         if (raw === null) return legacyOpenSearchInNewTab;
         return raw === 'true';
     })();
+    const googleSearchToolbarEnabled = (() => {
+        const raw = localStorage.getItem('googleSearchToolbarEnabled');
+        if (raw === null) return true;
+        return raw !== 'false';
+    })();
 
     return {
         version: CURRENT_VERSION,
@@ -103,6 +110,7 @@ export function getAllSettings(): ExportedSettings {
         openSearchInNewTab: openSearchInNewTabNewTab,
         openSearchInNewTabNewTab,
         openSearchInNewTabPopup,
+        googleSearchToolbarEnabled,
         quickLinkGroups,
     };
 }
@@ -175,6 +183,13 @@ export function validateSettings(data: unknown): { valid: boolean; error?: strin
         return { valid: false, error: '无效的配置数据：theme 必须是 light、dark 或 system' };
     }
 
+    if (
+        settings.googleSearchToolbarEnabled !== undefined &&
+        typeof settings.googleSearchToolbarEnabled !== 'boolean'
+    ) {
+        return { valid: false, error: '无效的配置数据：googleSearchToolbarEnabled 必须是布尔值' };
+    }
+
     // v2: 校验 quickLinkGroups（可选字段，v1 数据中不存在）
     if (settings.quickLinkGroups !== undefined) {
         if (!Array.isArray(settings.quickLinkGroups)) {
@@ -235,10 +250,12 @@ export async function importSettings(data: ExportedSettings): Promise<void> {
     const openSearchInNewTabNewTab = data.openSearchInNewTabNewTab ?? legacyOpenSearchInNewTab;
     const openSearchInNewTabPopup = data.openSearchInNewTabPopup ?? legacyOpenSearchInNewTab;
     const openSearchInNewTabLegacy = data.openSearchInNewTab ?? openSearchInNewTabNewTab;
+    const googleSearchToolbarEnabled = data.googleSearchToolbarEnabled ?? true;
 
     localStorage.setItem('openSearchInNewTab', String(openSearchInNewTabLegacy));
     localStorage.setItem('openSearchInNewTabNewTab', String(openSearchInNewTabNewTab));
     localStorage.setItem('openSearchInNewTabPopup', String(openSearchInNewTabPopup));
+    localStorage.setItem('googleSearchToolbarEnabled', String(googleSearchToolbarEnabled));
 
     // 同步写入 chrome.storage.sync（忽略失败，保持本地可用）
     await Promise.allSettled([
@@ -251,6 +268,7 @@ export async function importSettings(data: ExportedSettings): Promise<void> {
         setStoredValue('openSearchInNewTab', openSearchInNewTabLegacy),
         setStoredValue('openSearchInNewTabNewTab', openSearchInNewTabNewTab),
         setStoredValue('openSearchInNewTabPopup', openSearchInNewTabPopup),
+        setStoredValue('googleSearchToolbarEnabled', googleSearchToolbarEnabled),
     ]);
 
     try {
@@ -335,7 +353,7 @@ export function importSettingsFromFile(file: File): Promise<void> {
 /**
  * 重置所有设置为默认值
  */
-export function resetAllSettings(): void {
+export async function resetAllSettings(): Promise<void> {
     localStorage.removeItem('searchEngines');
     localStorage.removeItem('quickLinks');
     localStorage.removeItem('quickLinkGroups');
@@ -344,9 +362,13 @@ export function resetAllSettings(): void {
     localStorage.removeItem('openSearchInNewTab');
     localStorage.removeItem('openSearchInNewTabNewTab');
     localStorage.removeItem('openSearchInNewTabPopup');
+    localStorage.setItem('googleSearchToolbarEnabled', 'true');
     localStorage.setItem('theme', 'system');
-    removeStoredValue('webdavConfig');
-    removeStoredValue('webdavPassword');
+    await Promise.allSettled([
+        setStoredValue('googleSearchToolbarEnabled', true),
+        removeStoredValue('webdavConfig'),
+        removeStoredValue('webdavPassword'),
+    ]);
     try { window.dispatchEvent(new CustomEvent('settings:updated')); } catch { void 0 }
 }
 

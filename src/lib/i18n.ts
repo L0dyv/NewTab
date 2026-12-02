@@ -61,6 +61,8 @@ const messages: Record<Locale, Record<string, string>> = {
         'generalSettings.openInNewTabDesc': '启用后，搜索结果将在新标签页打开而非当前页面',
         'generalSettings.openInNewTabNewTab': '新标签页：在新标签页打开搜索结果',
         'generalSettings.openInNewTabNewTabDesc': '仅影响新标签页中的搜索行为',
+        'generalSettings.googleSearchToolbar': 'Google 搜索页快捷切换栏',
+        'generalSettings.googleSearchToolbarDesc': '在 Google 搜索结果页（/search）右侧显示搜索引擎快速切换工具栏',
 
         // 快速链接配置
         'quickLinks.title': '快速链接配置',
@@ -257,6 +259,8 @@ const messages: Record<Locale, Record<string, string>> = {
         'generalSettings.openInNewTabDesc': 'When enabled, search results will open in a new tab instead of the current page',
         'generalSettings.openInNewTabNewTab': 'New tab page: open results in a new tab',
         'generalSettings.openInNewTabNewTabDesc': 'Only affects searches in the new tab page',
+        'generalSettings.googleSearchToolbar': 'Google Search quick switcher bar',
+        'generalSettings.googleSearchToolbarDesc': 'Show the search engine switcher toolbar next to the search box on Google Search result pages (/search)',
 
         // Quick links config
         'quickLinks.title': 'Quick Links Configuration',
