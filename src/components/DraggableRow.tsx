@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Trash2, GripVertical, Loader2, Pencil, Check, X, Pin } from "lucide-react";
+import { Trash2, GripVertical, Loader2, Pencil, Check, X, Pin, ChevronDown } from "lucide-react";
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { t } from "@/lib/i18n";
@@ -87,7 +87,7 @@ const DraggableRow = ({
         return (
             <div ref={setNodeRef} style={style}
                 className="flex items-center gap-3 px-3 py-2.5 border-b border-foreground/10 last:border-b-0 overflow-hidden max-w-full">
-                <div className={`flex-1 min-w-0 grid grid-cols-1 gap-2 ${groups.length > 0 ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
+                <div className={`flex-1 min-w-0 grid grid-cols-1 gap-2 ${groups.length > 0 ? 'md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,0.85fr)]' : 'md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]'}`}>
                     <Input
                         value={editingLink.name}
                         onChange={(e) => onEditingLinkChange({ ...editingLink, name: e.target.value })}
@@ -104,36 +104,41 @@ const DraggableRow = ({
                         className="h-8 text-sm"
                     />
                     {groups.length > 0 && (
-                        <select
-                            value={editingLink.groupId}
-                            onChange={(e) => onEditingLinkChange({ ...editingLink, groupId: e.target.value })}
-                            disabled={isEditLoading}
-                            className="h-8 rounded-md border border-foreground/15 bg-black/[0.03] dark:bg-white/[0.05] px-2 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                        >
-                            <option value="">{t('quickLinks.ungrouped')}</option>
-                            {sortedGroups.map(g => (
-                                <option key={g.id} value={g.id}>{g.name}</option>
-                            ))}
-                        </select>
+                        <div className="relative">
+                            <select
+                                value={editingLink.groupId}
+                                onChange={(e) => onEditingLinkChange({ ...editingLink, groupId: e.target.value })}
+                                disabled={isEditLoading}
+                                className="flex h-8 w-full appearance-none rounded-md border border-foreground/15 bg-black/[0.03] dark:bg-white/[0.06] pl-2.5 pr-7 text-sm text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                                <option value="">{t('quickLinks.ungrouped')}</option>
+                                {sortedGroups.map(g => (
+                                    <option key={g.id} value={g.id}>{g.name}</option>
+                                ))}
+                            </select>
+                            <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                        </div>
                     )}
                 </div>
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={onSaveEditing}
-                    disabled={!editingLink.url || isEditLoading}
-                    className="h-7 w-7 p-0 text-foreground hover:text-foreground/80"
-                >
-                    {isEditLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
-                </Button>
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={onCancelEditing}
-                    className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground"
-                >
-                    <X className="h-3.5 w-3.5" />
-                </Button>
+                <div className="flex items-center gap-1 flex-shrink-0">
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={onSaveEditing}
+                        disabled={!editingLink.url || isEditLoading}
+                        className="h-7 w-7 p-0 text-foreground hover:text-foreground/80"
+                    >
+                        {isEditLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={onCancelEditing}
+                        className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground"
+                    >
+                        <X className="h-3.5 w-3.5" />
+                    </Button>
+                </div>
             </div>
         );
     }
@@ -149,7 +154,7 @@ const DraggableRow = ({
                 onCheckedChange={(checked) => onToggleEnabled(link.id, Boolean(checked))}
                 className="flex-shrink-0"
             />
-            <div className="flex-1 min-w-0">
+            <div className="flex-1 min-w-0 space-y-0.5">
                 <div className="flex items-center gap-1.5">
                     <span className="text-sm font-medium text-foreground truncate">{link.name}</span>
                 </div>

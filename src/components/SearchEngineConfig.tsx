@@ -91,7 +91,7 @@ function SortableEngineItem({ engine, onSetDefault, onToggleEnabled, skipDeleteC
       >
         <GripVertical className="h-4 w-4" />
       </div>
-      <div className="flex-1 min-w-0">
+      <div className="flex-1 min-w-0 space-y-0.5">
         <div className="flex items-center gap-2">
           <span className="text-sm font-medium text-foreground truncate">{engine.name}</span>
           {engine.isAI && (
@@ -107,7 +107,7 @@ function SortableEngineItem({ engine, onSetDefault, onToggleEnabled, skipDeleteC
       </div>
       <div className="flex items-center gap-1.5 flex-shrink-0">
         {engine.isDefault ? (
-          <span className="bg-black/[0.06] dark:bg-white/[0.1] text-foreground/75 px-2 py-0.5 rounded text-xs font-medium">
+          <span className="inline-flex h-7 items-center justify-center bg-black/[0.06] dark:bg-white/[0.1] text-foreground/75 px-2.5 rounded-md text-xs font-medium">
             {t('searchEngines.isDefault')}
           </span>
         ) : (
@@ -115,12 +115,14 @@ function SortableEngineItem({ engine, onSetDefault, onToggleEnabled, skipDeleteC
             variant="outline"
             size="sm"
             onClick={() => onSetDefault(engine.id)}
-            className="h-7 text-xs px-2"
+            className="h-7 text-xs px-2.5"
           >
             {t('searchEngines.setDefault')}
           </Button>
         )}
-        {!engine.isDefault && (
+        {engine.isDefault ? (
+          <span className="h-7 w-7 inline-block" aria-hidden="true" />
+        ) : (
           <Button
             variant="ghost"
             size="sm"
@@ -298,11 +300,11 @@ const SearchEngineConfig = ({ engines, onEnginesChange }: SearchEngineConfigProp
       </div>
 
       {/* 添加新搜索引擎 */}
-      <div className="p-4 rounded-lg border border-foreground/10">
-        <h3 className="text-sm font-medium text-foreground mb-3">{t('searchEngines.addNew')}</h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div>
-            <Label htmlFor="name" className="text-xs">{t('searchEngines.name')}</Label>
+      <div className="p-4 rounded-lg border border-foreground/10 space-y-3">
+        <h3 className="text-sm font-medium text-foreground">{t('searchEngines.addNew')}</h3>
+        <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)_auto] gap-3 items-end">
+          <div className="space-y-1.5 min-w-0">
+            <Label htmlFor="name" className="block text-xs text-muted-foreground">{t('searchEngines.name')}</Label>
             <Input
               id="name"
               value={newEngine.name}
@@ -311,8 +313,8 @@ const SearchEngineConfig = ({ engines, onEnginesChange }: SearchEngineConfigProp
               className="h-9 text-sm"
             />
           </div>
-          <div>
-            <Label htmlFor="url" className="text-xs">{t('searchEngines.url')}</Label>
+          <div className="space-y-1.5 min-w-0">
+            <Label htmlFor="url" className="block text-xs text-muted-foreground">{t('searchEngines.url')}</Label>
             <Input
               id="url"
               value={newEngine.url}
@@ -321,8 +323,8 @@ const SearchEngineConfig = ({ engines, onEnginesChange }: SearchEngineConfigProp
               className="h-9 text-sm"
             />
           </div>
-          <div className="flex items-end">
-            <Button onClick={addEngine} size="sm" className="w-full h-9">
+          <div>
+            <Button onClick={addEngine} size="sm" className="w-full md:w-auto min-w-[88px] h-9 px-4" disabled={!newEngine.name.trim() || !newEngine.url.trim()}>
               <Plus className="h-4 w-4 mr-1" />
               {t('common.add')}
             </Button>

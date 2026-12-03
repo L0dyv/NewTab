@@ -206,16 +206,16 @@ export default function DataManagementSection({ onSettingsChanged }: DataManagem
       <div className="p-4 rounded-lg border border-foreground/10">
         <h3 className="text-sm font-medium text-foreground mb-3">{t('importExport.currentSettings')}</h3>
         <div className="grid grid-cols-3 gap-4 text-sm">
-          <div>
-            <span className="text-muted-foreground">{t('importExport.searchEnginesCount')}</span>
+          <div className="space-y-0.5">
+            <span className="text-xs text-muted-foreground">{t('importExport.searchEnginesCount')}</span>
             <p className="font-medium text-foreground">{summary.searchEngines} {t('importExport.unit')}</p>
           </div>
-          <div>
-            <span className="text-muted-foreground">{t('importExport.quickLinksCount')}</span>
+          <div className="space-y-0.5">
+            <span className="text-xs text-muted-foreground">{t('importExport.quickLinksCount')}</span>
             <p className="font-medium text-foreground">{summary.quickLinks} {t('importExport.unit')}</p>
           </div>
-          <div>
-            <span className="text-muted-foreground">{t('importExport.themeLabel')}</span>
+          <div className="space-y-0.5">
+            <span className="text-xs text-muted-foreground">{t('importExport.themeLabel')}</span>
             <p className="font-medium text-foreground">{summary.theme}</p>
           </div>
         </div>
@@ -256,30 +256,33 @@ export default function DataManagementSection({ onSettingsChanged }: DataManagem
       <div className="p-4 rounded-lg border border-foreground/10 space-y-4">
         <h3 className="text-sm font-medium text-foreground">{t('importExport.cloudBackup')}</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <Label htmlFor="webdav-url">{t('importExport.targetUrl')}</Label>
+          <div className="sm:col-span-2 space-y-1.5">
+            <Label htmlFor="webdav-url" className="block text-xs text-muted-foreground">{t('importExport.targetUrl')}</Label>
             <Input
               id="webdav-url"
               placeholder={t('importExport.targetUrlPlaceholder')}
               value={webdavUrl}
               onChange={(e) => setWebdavUrl(e.target.value)}
+              className="h-9 text-sm"
             />
           </div>
-          <div>
-            <Label htmlFor="webdav-username">{t('importExport.username')}</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="webdav-username" className="block text-xs text-muted-foreground">{t('importExport.username')}</Label>
             <Input
               id="webdav-username"
               value={webdavUsername}
               onChange={(e) => setWebdavUsername(e.target.value)}
+              className="h-9 text-sm"
             />
           </div>
-          <div>
-            <Label htmlFor="webdav-password">{t('importExport.password')}</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="webdav-password" className="block text-xs text-muted-foreground">{t('importExport.password')}</Label>
             <Input
               id="webdav-password"
               type="password"
               value={webdavPassword}
               onChange={(e) => setWebdavPassword(e.target.value)}
+              className="h-9 text-sm"
             />
           </div>
         </div>
@@ -346,7 +349,7 @@ export default function DataManagementSection({ onSettingsChanged }: DataManagem
             {syncingWebdav ? t('importExport.restoring') : t('importExport.restoreFromCloud')}
           </Button>
         </div>
-        <div className="text-xs text-muted-foreground">
+        <div className="text-xs text-muted-foreground space-y-1">
           <p>• {t('importExport.webdavHint1')}</p>
           <p>• {t('importExport.webdavHint2')}</p>
           <p>• {t('importExport.webdavHint3')}</p>

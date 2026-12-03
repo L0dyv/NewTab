@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { useI18n } from '@/hooks/useI18n';
 import { getSyncedValue, setStoredValue, subscribeSyncStorageChange } from '@/lib/storage';
 
@@ -103,19 +104,22 @@ export default function GeneralSettingsSection({ onSettingsChanged }: GeneralSet
       {/* 语言设置 */}
       <div className="p-4 rounded-lg border border-foreground/10">
         <h3 className="text-sm font-medium text-foreground mb-3">{t('language.title')}</h3>
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-4">
           <div>
             <p className="text-sm font-medium text-foreground">{t('language.current')}</p>
           </div>
-          <select
-            value={locale}
-            onChange={(e) => setLocale(e.target.value as 'zh-CN' | 'en')}
-            className="px-3 py-1.5 rounded-md border border-foreground/10 bg-black/[0.03] dark:bg-white/[0.05] text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-          >
-            {supportedLocales.map((loc) => (
-              <option key={loc.value} value={loc.value}>{loc.label}</option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              value={locale}
+              onChange={(e) => setLocale(e.target.value as 'zh-CN' | 'en')}
+              className="h-9 appearance-none rounded-md border border-foreground/15 bg-black/[0.03] dark:bg-white/[0.06] pl-3 pr-8 text-foreground text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-ring"
+            >
+              {supportedLocales.map((loc) => (
+                <option key={loc.value} value={loc.value}>{loc.label}</option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          </div>
         </div>
       </div>
 
@@ -124,7 +128,7 @@ export default function GeneralSettingsSection({ onSettingsChanged }: GeneralSet
         <h3 className="text-sm font-medium text-foreground mb-3">{t('generalSettings.searchBehavior')}</h3>
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-4">
-            <label htmlFor="open-in-new-tab-toggle" className="cursor-pointer">
+            <label htmlFor="open-in-new-tab-toggle" className="cursor-pointer space-y-0.5">
               <p className="text-sm font-medium text-foreground">{t('generalSettings.openInNewTabNewTab')}</p>
               <p className="text-xs text-muted-foreground">{t('generalSettings.openInNewTabNewTabDesc')}</p>
             </label>
@@ -141,7 +145,7 @@ export default function GeneralSettingsSection({ onSettingsChanged }: GeneralSet
           </div>
 
           <div className="border-t border-foreground/10 pt-4 flex items-center justify-between gap-4">
-            <label htmlFor="google-search-toolbar-toggle" className="cursor-pointer">
+            <label htmlFor="google-search-toolbar-toggle" className="cursor-pointer space-y-0.5">
               <p className="text-sm font-medium text-foreground">{t('generalSettings.googleSearchToolbar')}</p>
               <p className="text-xs text-muted-foreground">{t('generalSettings.googleSearchToolbarDesc')}</p>
             </label>

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Plus, Loader2 } from "lucide-react";
+import { Plus, Loader2, ChevronDown } from "lucide-react";
 import DraggableRow from "@/components/DraggableRow";
 import {
   AlertDialog,
@@ -255,6 +255,7 @@ const QuickLinksConfig = ({ links, onLinksChange, groups, onGroupsChange }: Quic
   };
 
   const canPinMore = countPinnedQuickLinks(links) < MAX_POPUP_QUICK_LINKS;
+  const sortedGroups = [...groups].sort((a, b) => a.order - b.order);
 
   return (
     <div className="space-y-0">
@@ -268,49 +269,60 @@ const QuickLinksConfig = ({ links, onLinksChange, groups, onGroupsChange }: Quic
         onLinksChange={onLinksChange}
       />
 
-      <div className="p-6 space-y-6">
+      <div className="px-6 pt-3 pb-6 space-y-5">
       {/* 现有快速链接列表 */}
       {filteredLinks.length > 0 && (
-        <div className="rounded-lg border border-foreground/10 overflow-hidden">
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragEnd={handleDragEnd}
-          >
-            <SortableContext items={filteredLinks.map(l => l.id)} strategy={verticalListSortingStrategy}>
-              <div>
-                {filteredLinks.map((link) => (
-                  <DraggableRow
-                    key={link.id}
-                    link={link}
-                    groups={groups}
-                    isEditing={editingId === link.id}
-                    editingLink={editingLink}
-                    isEditLoading={isEditLoading}
-                    skipDeleteConfirm={skipDeleteConfirm}
-                    onEditingLinkChange={(value) => setEditingLink((current) => updateQuickLinkDraft(current, value))}
-                    onStartEditing={startEditing}
-                    onSaveEditing={saveEditing}
-                    onCancelEditing={cancelEditing}
-                    onRemoveLink={removeLink}
-                    onToggleEnabled={toggleEnabled}
-                    onTogglePin={togglePin}
-                    canPinMore={canPinMore}
-                    onConfirmDelete={setConfirmDeleteId}
-                  />
-                ))}
-              </div>
-            </SortableContext>
-          </DndContext>
+        <div className="space-y-2">
+          <div className="rounded-lg border border-foreground/10 overflow-hidden">
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleDragEnd}
+            >
+              <SortableContext items={filteredLinks.map(l => l.id)} strategy={verticalListSortingStrategy}>
+                <div>
+                  {filteredLinks.map((link) => (
+                    <DraggableRow
+                      key={link.id}
+                      link={link}
+                      groups={groups}
+                      isEditing={editingId === link.id}
+                      editingLink={editingLink}
+                      isEditLoading={isEditLoading}
+                      skipDeleteConfirm={skipDeleteConfirm}
+                      onEditingLinkChange={(value) => setEditingLink((current) => updateQuickLinkDraft(current, value))}
+                      onStartEditing={startEditing}
+                      onSaveEditing={saveEditing}
+                      onCancelEditing={cancelEditing}
+                      onRemoveLink={removeLink}
+                      onToggleEnabled={toggleEnabled}
+                      onTogglePin={togglePin}
+                      canPinMore={canPinMore}
+                      onConfirmDelete={setConfirmDeleteId}
+                    />
+                  ))}
+                </div>
+              </SortableContext>
+            </DndContext>
+          </div>
+          <p className="px-1 text-xs text-muted-foreground">
+            {t('quickLinks.dragHint')}
+          </p>
         </div>
       )}
 
       {/* 添加新快速链接 */}
-      <div className="p-4 rounded-lg border border-foreground/10">
-        <h3 className="text-sm font-medium text-foreground mb-3">{t('quickLinks.addNew')}</h3>
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-          <div>
-            <Label htmlFor="linkName" className="text-xs">{t('quickLinks.name')}</Label>
+      <div className="p-4 rounded-lg border border-foreground/10 space-y-3">
+        <h3 className="text-sm font-medium text-foreground">{t('quickLinks.addNew')}</h3>
+        <div
+          className={
+            sortedGroups.length > 0
+              ? "grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,0.9fr)_auto] gap-3 items-end"
+              : "grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_auto] gap-3 items-end"
+          }
+        >
+          <div className="space-y-1.5 min-w-0">
+            <Label htmlFor="linkName" className="block text-xs text-muted-foreground">{t('quickLinks.name')}</Label>
             <Input
               id="linkName"
               value={newLink.name}
@@ -319,8 +331,8 @@ const QuickLinksConfig = ({ links, onLinksChange, groups, onGroupsChange }: Quic
               className="h-9 text-sm"
             />
           </div>
-          <div>
-            <Label htmlFor="linkUrl" className="text-xs">{t('quickLinks.url')}</Label>
+          <div className="space-y-1.5 min-w-0">
+            <Label htmlFor="linkUrl" className="block text-xs text-muted-foreground">{t('quickLinks.url')}</Label>
             <Input
               id="linkUrl"
               value={newLink.url}
@@ -335,24 +347,27 @@ const QuickLinksConfig = ({ links, onLinksChange, groups, onGroupsChange }: Quic
               }}
             />
           </div>
-          {groups.length > 0 && (
-            <div>
-              <Label htmlFor="linkGroup" className="text-xs">{t('quickLinks.group')}</Label>
-              <select
-                id="linkGroup"
-                value={newLink.groupId}
-                onChange={(e) => setNewLink({ ...newLink, groupId: e.target.value })}
-                className="flex h-9 w-full rounded-md border border-foreground/15 bg-black/[0.03] dark:bg-white/[0.05] px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              >
-                <option value="">{t('quickLinks.ungrouped')}</option>
-                {groups.sort((a, b) => a.order - b.order).map(g => (
-                  <option key={g.id} value={g.id}>{g.name}</option>
-                ))}
-              </select>
+          {sortedGroups.length > 0 && (
+            <div className="space-y-1.5 min-w-0">
+              <Label htmlFor="linkGroup" className="block text-xs text-muted-foreground">{t('quickLinks.group')}</Label>
+              <div className="relative">
+                <select
+                  id="linkGroup"
+                  value={newLink.groupId}
+                  onChange={(e) => setNewLink({ ...newLink, groupId: e.target.value })}
+                  className="flex h-9 w-full appearance-none rounded-md border border-foreground/15 bg-black/[0.03] dark:bg-white/[0.06] pl-3 pr-8 text-sm text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <option value="">{t('quickLinks.ungrouped')}</option>
+                  {sortedGroups.map(g => (
+                    <option key={g.id} value={g.id}>{g.name}</option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              </div>
             </div>
           )}
-          <div className="flex items-end">
-            <Button onClick={addLink} size="sm" className="w-full h-9" disabled={isLoading || !newLink.url}>
+          <div>
+            <Button onClick={addLink} size="sm" className="w-full md:w-auto min-w-[88px] h-9 px-4" disabled={isLoading || !newLink.url}>
               {isLoading ? (
                 <Loader2 className="h-4 w-4 mr-1 animate-spin" />
               ) : (
@@ -362,11 +377,6 @@ const QuickLinksConfig = ({ links, onLinksChange, groups, onGroupsChange }: Quic
             </Button>
           </div>
         </div>
-        {links.length > 0 && (
-          <p className="text-xs text-muted-foreground mt-2">
-            {t('quickLinks.dragHint')}
-          </p>
-        )}
       </div>
 
       <AlertDialog open={!!confirmDeleteId} onOpenChange={(open) => !open && setConfirmDeleteId(null)}>
