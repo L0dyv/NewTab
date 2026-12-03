@@ -4,6 +4,7 @@ import {
   getSearchQueryVariants,
   getInlineCompletionCandidate,
   rankSuggestions,
+  resolveSubmissionValue,
   shouldUseFallbackPool,
 } from "../src/lib/autocompleteMatching.js";
 
@@ -112,20 +113,177 @@ assert.equal(rankedForLooseSeparatorMatch[0]?.url, almaReleaseSuggestion.url);
 assert.deepEqual(getInlineCompletionCandidate("web.", okjikeSuggestion.url), {
   previewText: "web.okjike.com",
   committedText: "web.okjike.com",
-  targetUrl: okjikeSuggestion.url,
+  targetUrl: "https://web.okjike.com/",
   matchType: "host-prefix",
 });
 
 assert.deepEqual(getInlineCompletionCandidate("ok", okjikeSuggestion.url), {
   previewText: "okjike.com",
   committedText: "web.okjike.com",
-  targetUrl: okjikeSuggestion.url,
+  targetUrl: "https://web.okjike.com/",
   matchType: "label-prefix",
 });
+
+const chatgptDeepCandidate = getInlineCompletionCandidate(
+  "chat",
+  "https://chatgpt.com/work/extension/installed?from=tab#top"
+);
+assert.deepEqual(chatgptDeepCandidate, {
+  previewText: "chatgpt.com",
+  committedText: "chatgpt.com",
+  targetUrl: "https://chatgpt.com/",
+  matchType: "host-prefix",
+});
+
+assert.deepEqual(
+  getInlineCompletionCandidate("Chat", "https://chatgpt.com/work/extension/installed"),
+  {
+    previewText: "Chatgpt.com",
+    committedText: "chatgpt.com",
+    targetUrl: "https://chatgpt.com/",
+    matchType: "host-prefix",
+  }
+);
+
+assert.deepEqual(
+  getInlineCompletionCandidate("bilib", "https://www.bilibili.com/video/BV1xx?p=2#t=10"),
+  {
+    previewText: "bilibili.com",
+    committedText: "www.bilibili.com",
+    targetUrl: "https://www.bilibili.com/",
+    matchType: "host-prefix",
+  }
+);
+
+assert.deepEqual(
+  getInlineCompletionCandidate("ex", "http://example.com/old-page"),
+  {
+    previewText: "example.com",
+    committedText: "http://example.com",
+    targetUrl: "http://example.com/",
+    matchType: "host-prefix",
+  }
+);
+
+assert.deepEqual(
+  getInlineCompletionCandidate("local", "http://localhost:3000/dashboard"),
+  {
+    previewText: "localhost:3000",
+    committedText: "localhost:3000",
+    targetUrl: "http://localhost:3000/",
+    matchType: "host-prefix",
+  }
+);
+
+assert.deepEqual(
+  getInlineCompletionCandidate("local", "https://localhost:8443/dashboard"),
+  {
+    previewText: "localhost:8443",
+    committedText: "https://localhost:8443",
+    targetUrl: "https://localhost:8443/",
+    matchType: "host-prefix",
+  }
+);
+
+assert.deepEqual(
+  getInlineCompletionCandidate("192.", "http://192.168.1.1:8080/login"),
+  {
+    previewText: "192.168.1.1:8080",
+    committedText: "192.168.1.1:8080",
+    targetUrl: "http://192.168.1.1:8080/",
+    matchType: "host-prefix",
+  }
+);
+
+assert.deepEqual(
+  getInlineCompletionCandidate("ex", "https://example.com?token=abc"),
+  {
+    previewText: "example.com",
+    committedText: "example.com",
+    targetUrl: "https://example.com/",
+    matchType: "host-prefix",
+  }
+);
+
+assert.deepEqual(
+  getInlineCompletionCandidate("ex", "https://example.com#section"),
+  {
+    previewText: "example.com",
+    committedText: "example.com",
+    targetUrl: "https://example.com/",
+    matchType: "host-prefix",
+  }
+);
+
+assert.deepEqual(
+  getInlineCompletionCandidate("ex", "https://user:pass@example.com/private"),
+  {
+    previewText: "example.com",
+    committedText: "example.com",
+    targetUrl: "https://example.com/",
+    matchType: "host-prefix",
+  }
+);
+assert.equal(
+  getInlineCompletionCandidate("user", "https://user:pass@example.com/private"),
+  null
+);
+
+assert.equal(getInlineCompletionCandidate("chrome", "chrome://extensions/"), null);
+assert.equal(getInlineCompletionCandidate("file", "file:///C:/Users/demo/index.html"), null);
+assert.equal(getInlineCompletionCandidate("bad", "not a valid url"), null);
 
 assert.equal(getInlineCompletionCandidate("jik", okjikeSuggestion.url), null);
 assert.equal(getInlineCompletionCandidate("gemini ", "https://gemini.google.com/"), null);
 assert.equal(getInlineCompletionCandidate("gemini cli", "https://gemini.google.com/"), null);
+
+// Submission resolution tests
+assert.equal(
+  resolveSubmissionValue({
+    currentValue: "chatgpt.com",
+    inlineCompletion: chatgptDeepCandidate,
+  }),
+  "https://chatgpt.com/"
+);
+
+assert.equal(
+  resolveSubmissionValue({
+    currentValue: "chatgpt.com",
+    selectedSuggestionUrl: "https://chatgpt.com/work/extension/installed",
+    inlineCompletion: chatgptDeepCandidate,
+  }),
+  "https://chatgpt.com/work/extension/installed"
+);
+
+const okjikeCandidate = getInlineCompletionCandidate("ok", okjikeSuggestion.url);
+assert.equal(
+  resolveSubmissionValue({
+    currentValue: "okjike.com",
+    inlineCompletion: okjikeCandidate,
+  }),
+  "https://web.okjike.com/"
+);
+assert.equal(
+  resolveSubmissionValue({
+    currentValue: "web.okjike.com",
+    inlineCompletion: okjikeCandidate,
+  }),
+  "https://web.okjike.com/"
+);
+assert.equal(
+  resolveSubmissionValue({
+    currentValue: "web.okjike.com/feed",
+    inlineCompletion: okjikeCandidate,
+  }),
+  "web.okjike.com/feed"
+);
+assert.equal(
+  resolveSubmissionValue({
+    currentValue: "chat",
+    inlineCompletion: null,
+  }),
+  "chat"
+);
 
 console.log("[PASS] autocomplete matching tests");
 

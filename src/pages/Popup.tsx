@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Settings, Search, Plus, Check, ArrowRight, ChevronDown, FolderInput, Pin, PinOff } from "lucide-react";
-import AutoComplete from "@/components/AutoComplete";
+import AutoComplete, { type AutoCompleteHandle } from "@/components/AutoComplete";
 import { Button } from "@/components/ui/button";
 import {
     ContextMenu,
@@ -37,6 +37,7 @@ import type { QuickLink, QuickLinkGroup } from "@/lib/types";
 export default function Popup() {
     const { t } = useI18n();
     const [query, setQuery] = useState("");
+    const autoCompleteRef = useRef<AutoCompleteHandle>(null);
     const { theme } = useTheme();
     const [showShortcutHints, setShowShortcutHints] = useState(false);
     const [recentQuickLinkIds, setRecentQuickLinkIds] = useState<string[]>(readRecentQuickLinkIds);
@@ -510,6 +511,7 @@ export default function Popup() {
                     <div className="relative mb-3">
                         <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400 dark:text-stone-600 pointer-events-none z-10" />
                         <AutoComplete
+                            ref={autoCompleteRef}
                             value={query}
                             onChange={setQuery}
                             onSubmit={handleSubmit}
@@ -519,7 +521,15 @@ export default function Popup() {
 
                         {/* 与首页一致：左边的放大镜已说明这是搜索框，这里用箭头表示执行 */}
                         <Button
-                            onClick={() => handleSubmit(query)}
+                            data-autocomplete-submit="true"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => {
+                                if (autoCompleteRef.current) {
+                                    autoCompleteRef.current.submit();
+                                } else {
+                                    handleSubmit(query);
+                                }
+                            }}
                             size="icon"
                             variant="ghost"
                             aria-label={isKagiSelected ? t('index.ask') : t('common.search')}

@@ -1,8 +1,8 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Settings, SlidersHorizontal, Search, Puzzle, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import AutoComplete from "@/components/AutoComplete";
+import AutoComplete, { type AutoCompleteHandle } from "@/components/AutoComplete";
 import ThemeToggle from "@/components/ThemeToggle";
 import SettingsModal from "@/components/SettingsModal";
 import UnifiedSettings from "@/components/UnifiedSettings";
@@ -31,6 +31,7 @@ import type { QuickLink, QuickLinkGroup } from "@/lib/types";
 const Index = () => {
   const { t, locale } = useI18n();
   const [query, setQuery] = useState("");
+  const autoCompleteRef = useRef<AutoCompleteHandle>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [showShortcutHints, setShowShortcutHints] = useState(false);
   const [showLaunchpad, setShowLaunchpad] = useState(false);
@@ -544,6 +545,7 @@ const Index = () => {
           <div className="relative group">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400 dark:text-stone-600 pointer-events-none" />
             <AutoComplete
+              ref={autoCompleteRef}
               value={query}
               onChange={setQuery}
               onSubmit={handleSubmit}
@@ -555,7 +557,15 @@ const Index = () => {
                 "执行"这个动作，而不是重复同一个符号。没有输入时保持为幽灵态，
                 避免在整页柔和质感里出现一个突兀的深色块 */}
             <Button
-              onClick={() => handleSubmit(query)}
+              data-autocomplete-submit="true"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                if (autoCompleteRef.current) {
+                  autoCompleteRef.current.submit();
+                } else {
+                  handleSubmit(query);
+                }
+              }}
               size="icon"
               variant="ghost"
               aria-label={isKagiSelected ? t('index.ask') : t('common.search')}

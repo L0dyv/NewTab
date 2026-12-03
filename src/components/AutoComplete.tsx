@@ -1,11 +1,11 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, forwardRef, useImperativeHandle } from "react";
 import { t } from "@/lib/i18n";
 import {
   getSearchQueryVariants,
   getInlineCompletionCandidate,
-  getInlineCompletionText,
   normalizeQuery,
   rankSuggestions,
+  resolveSubmissionValue,
   shouldUseFallbackPool,
 } from "@/lib/autocompleteMatching.js";
 
@@ -19,6 +19,18 @@ interface SuggestionItem {
   typedCount?: number;
   lastVisitTime?: number;
   score?: number;
+}
+
+interface ActiveInlineCompletion {
+  query: string;
+  previewText: string;
+  committedText: string;
+  targetUrl: string;
+  accepted: boolean;
+}
+
+export interface AutoCompleteHandle {
+  submit: () => void;
 }
 
 interface AutoCompleteProps {
@@ -133,11 +145,13 @@ const mergeSuggestionItemsByUrl = (items: SuggestionItem[]): SuggestionItem[] =>
   return [...byUrl.values()];
 };
 
-const AutoComplete = ({ value, onChange, onSubmit, placeholder, className }: AutoCompleteProps) => {
+const AutoComplete = forwardRef<AutoCompleteHandle, AutoCompleteProps>(
+  ({ value, onChange, onSubmit, placeholder, className }, ref) => {
   const [suggestions, setSuggestions] = useState<SuggestionItem[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const [isComposing, setIsComposing] = useState(false);
+  const isComposingRef = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const suggestionsRef = useRef<HTMLDivElement>(null);
   const debounceRef = useRef<NodeJS.Timeout>();
@@ -146,8 +160,7 @@ const AutoComplete = ({ value, onChange, onSubmit, placeholder, className }: Aut
   const lastQueryRef = useRef("");
   const lastCandidatePoolRef = useRef<SuggestionItem[]>([]);
   const inlineCompletionBlockedByDeleteRef = useRef(false);
-  const inlineCompletionTargetRef = useRef<string | null>(null);
-  const inlineCompletionDisplayRef = useRef<string | null>(null);
+  const inlineCompletionRef = useRef<ActiveInlineCompletion | null>(null);
   const recentHistoryPoolRef = useRef<SuggestionItem[] | null>(null);
   const recentHistoryPromiseRef = useRef<Promise<SuggestionItem[]> | null>(null);
   const recentBookmarkPoolRef = useRef<SuggestionItem[] | null>(null);
@@ -306,25 +319,62 @@ const AutoComplete = ({ value, onChange, onSubmit, placeholder, className }: Aut
     return recentBookmarkPromiseRef.current;
   }, [isExtension]);
 
+  const cancelPendingSuggestions = useCallback(() => {
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+      debounceRef.current = undefined;
+    }
+    requestIdRef.current += 1;
+  }, []);
+
   // 内联补全功能
   const applyInlineCompletion = useCallback((query: string, suggestions: SuggestionItem[]) => {
     if (inlineCompletionBlockedByDeleteRef.current) return;
-    if (!suggestions.length || !inputRef.current || isComposing || !query.trim()) return;
+    if (!suggestions.length || !inputRef.current || isComposingRef.current || isComposing || !query.trim()) return;
 
     const matchedCandidate = suggestions
       .map((suggestion) => getInlineCompletionCandidate(query, suggestion.url))
       .find((candidate) => candidate !== null);
 
-    if (!matchedCandidate) return;
+    if (!matchedCandidate) {
+      if (inputRef.current.value === query) {
+        inlineCompletionRef.current = null;
+      }
+      return;
+    }
 
     const input = inputRef.current;
     const currentValue = input.value;
+    const activeInline = inlineCompletionRef.current;
+    const canReplaceUnacceptedPreview = Boolean(
+      activeInline &&
+      !activeInline.accepted &&
+      activeInline.query === query &&
+      currentValue === activeInline.previewText &&
+      input.selectionStart === query.length &&
+      input.selectionEnd === currentValue.length
+    );
 
-    if (currentValue === query) {
+    if (
+      canReplaceUnacceptedPreview &&
+      activeInline &&
+      activeInline.previewText === matchedCandidate.previewText &&
+      activeInline.committedText === matchedCandidate.committedText &&
+      activeInline.targetUrl === matchedCandidate.targetUrl
+    ) {
+      return;
+    }
+
+    if (currentValue === query || canReplaceUnacceptedPreview) {
       input.value = matchedCandidate.previewText;
       input.setSelectionRange(query.length, matchedCandidate.previewText.length);
-      inlineCompletionTargetRef.current = matchedCandidate.targetUrl;
-      inlineCompletionDisplayRef.current = matchedCandidate.previewText;
+      inlineCompletionRef.current = {
+        query,
+        previewText: matchedCandidate.previewText,
+        committedText: matchedCandidate.committedText,
+        targetUrl: matchedCandidate.targetUrl,
+        accepted: false,
+      };
       onChange(matchedCandidate.previewText);
     }
   }, [onChange, isComposing]);
@@ -339,8 +389,7 @@ const AutoComplete = ({ value, onChange, onSubmit, placeholder, className }: Aut
     setSelectedIndex(-1);
 
     if (nextSuggestions.length === 0) {
-      inlineCompletionTargetRef.current = null;
-      inlineCompletionDisplayRef.current = null;
+      inlineCompletionRef.current = null;
     }
 
     const normalizedQuery = normalizeQuery(query);
@@ -361,8 +410,7 @@ const AutoComplete = ({ value, onChange, onSubmit, placeholder, className }: Aut
       requestIdRef.current += 1;
       lastQueryRef.current = "";
       lastCandidatePoolRef.current = [];
-      inlineCompletionTargetRef.current = null;
-      inlineCompletionDisplayRef.current = null;
+      inlineCompletionRef.current = null;
       setSuggestions([]);
       setShowSuggestions(false);
       return;
@@ -425,8 +473,7 @@ const AutoComplete = ({ value, onChange, onSubmit, placeholder, className }: Aut
       }
 
       console.error('获取建议失败:', error);
-      inlineCompletionTargetRef.current = null;
-      inlineCompletionDisplayRef.current = null;
+      inlineCompletionRef.current = null;
       setSuggestions([]);
       setShowSuggestions(false);
     }
@@ -442,6 +489,39 @@ const AutoComplete = ({ value, onChange, onSubmit, placeholder, className }: Aut
     }, INPUT_DEBOUNCE_MS);
   }, [getSuggestions]);
 
+  const handleSuggestionSelect = useCallback((suggestion: SuggestionItem) => {
+    cancelPendingSuggestions();
+    inlineCompletionBlockedByDeleteRef.current = false;
+    inlineCompletionRef.current = null;
+    onChange(suggestion.url);
+    setShowSuggestions(false);
+    setSuggestions([]);
+    setSelectedIndex(-1);
+    onSubmit(suggestion.url);
+  }, [cancelPendingSuggestions, onChange, onSubmit]);
+
+  const submitCurrentValue = useCallback(() => {
+    if (isComposingRef.current) return;
+
+    const selectedSuggestion =
+      showSuggestions && selectedIndex >= 0 ? suggestions[selectedIndex] : null;
+    if (selectedSuggestion) {
+      handleSuggestionSelect(selectedSuggestion);
+      return;
+    }
+
+    const currentValue = getCurrentInputValue();
+    const resolvedValue = resolveSubmissionValue({
+      currentValue,
+      inlineCompletion: inlineCompletionRef.current,
+    });
+    onSubmit(resolvedValue);
+  }, [showSuggestions, selectedIndex, suggestions, handleSuggestionSelect, getCurrentInputValue, onSubmit]);
+
+  useImperativeHandle(ref, () => ({
+    submit: submitCurrentValue,
+  }), [submitCurrentValue]);
+
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
     const nativeInputEvent = e.nativeEvent as InputEvent | undefined;
@@ -452,24 +532,28 @@ const AutoComplete = ({ value, onChange, onSubmit, placeholder, className }: Aut
       inlineCompletionBlockedByDeleteRef.current = false;
     }
 
-    inlineCompletionTargetRef.current = null;
-    inlineCompletionDisplayRef.current = null;
+    inlineCompletionRef.current = null;
+    setSelectedIndex(-1);
     onChange(newValue);
 
-    if (!isComposing) {
+    if (!isComposingRef.current) {
       debouncedGetSuggestions(newValue);
     }
   };
 
   const handleCompositionStart = () => {
+    isComposingRef.current = true;
     setIsComposing(true);
+    cancelPendingSuggestions();
+    inlineCompletionRef.current = null;
   };
 
   const handleCompositionEnd = (e: React.CompositionEvent<HTMLInputElement>) => {
+    isComposingRef.current = false;
     setIsComposing(false);
     inlineCompletionBlockedByDeleteRef.current = false;
-    inlineCompletionTargetRef.current = null;
-    inlineCompletionDisplayRef.current = null;
+    inlineCompletionRef.current = null;
+    setSelectedIndex(-1);
     const newValue = e.currentTarget.value;
     onChange(newValue);
     debouncedGetSuggestions(newValue);
@@ -478,25 +562,64 @@ const AutoComplete = ({ value, onChange, onSubmit, placeholder, className }: Aut
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     const input = inputRef.current;
     const commitInlinePreview = () => {
-      if (!input || input.selectionStart === input.selectionEnd) return false;
+      const activeInline = inlineCompletionRef.current;
+      if (
+        !input ||
+        !activeInline ||
+        activeInline.accepted ||
+        input.value !== activeInline.previewText ||
+        input.selectionStart !== activeInline.query.length ||
+        input.selectionEnd !== activeInline.previewText.length
+      ) {
+        return false;
+      }
 
       e.preventDefault();
-      if (inlineCompletionTargetRef.current) {
-        const committedText = getInlineCompletionText(inlineCompletionTargetRef.current);
-        input.value = committedText;
-        inlineCompletionDisplayRef.current = committedText;
-        onChange(committedText);
-      }
-      input.setSelectionRange(input.value.length, input.value.length);
+      cancelPendingSuggestions();
+      input.value = activeInline.committedText;
+      input.setSelectionRange(activeInline.committedText.length, activeInline.committedText.length);
+      inlineCompletionRef.current = {
+        ...activeInline,
+        accepted: true,
+      };
+      onChange(activeInline.committedText);
       return true;
     };
 
-    if (isComposing) return;
+    const handleEscape = () => {
+      const activeInline = inlineCompletionRef.current;
+      const shouldRestorePreview = Boolean(
+        activeInline &&
+        !activeInline.accepted &&
+        input &&
+        input.value === activeInline.previewText
+      );
+
+      if (!showSuggestions && !shouldRestorePreview) {
+        return;
+      }
+
+      e.preventDefault();
+      cancelPendingSuggestions();
+
+      if (shouldRestorePreview && activeInline && input) {
+        input.value = activeInline.query;
+        input.setSelectionRange(activeInline.query.length, activeInline.query.length);
+        onChange(activeInline.query);
+      }
+
+      inlineCompletionRef.current = null;
+      setShowSuggestions(false);
+      setSuggestions([]);
+      setSelectedIndex(-1);
+    };
+
+    if (isComposingRef.current || e.nativeEvent.isComposing) return;
 
     if (e.key === 'Backspace' || e.key === 'Delete') {
       inlineCompletionBlockedByDeleteRef.current = true;
-      inlineCompletionTargetRef.current = null;
-      inlineCompletionDisplayRef.current = null;
+      inlineCompletionRef.current = null;
+      setSelectedIndex(-1);
     } else if (
       e.key.length === 1 &&
       !e.ctrlKey &&
@@ -508,10 +631,10 @@ const AutoComplete = ({ value, onChange, onSubmit, placeholder, className }: Aut
 
     if (!showSuggestions) {
       if (e.key === 'Enter') {
-        const currentValue = getCurrentInputValue();
-        const inlineTarget = inlineCompletionTargetRef.current;
-        const inlineDisplay = inlineCompletionDisplayRef.current;
-        onSubmit(inlineTarget && inlineDisplay === currentValue ? inlineTarget : currentValue);
+        e.preventDefault();
+        submitCurrentValue();
+      } else if (e.key === 'Escape') {
+        handleEscape();
       } else if (e.key === 'Tab' || e.key === 'ArrowRight') {
         commitInlinePreview();
       }
@@ -531,22 +654,10 @@ const AutoComplete = ({ value, onChange, onSubmit, placeholder, className }: Aut
         break;
       case 'Enter':
         e.preventDefault();
-        if (selectedIndex >= 0 && suggestions[selectedIndex]) {
-          handleSuggestionSelect(suggestions[selectedIndex]);
-        } else {
-          const currentValue = getCurrentInputValue();
-          const inlineTarget = inlineCompletionTargetRef.current;
-          const inlineDisplay = inlineCompletionDisplayRef.current;
-          onSubmit(inlineTarget && inlineDisplay === currentValue ? inlineTarget : currentValue);
-        }
+        submitCurrentValue();
         break;
       case 'Escape':
-        e.preventDefault();
-        inlineCompletionTargetRef.current = null;
-        inlineCompletionDisplayRef.current = null;
-        setShowSuggestions(false);
-        setSuggestions([]);
-        setSelectedIndex(-1);
+        handleEscape();
         break;
       case 'Tab':
       case 'ArrowRight': {
@@ -556,25 +667,19 @@ const AutoComplete = ({ value, onChange, onSubmit, placeholder, className }: Aut
     }
   };
 
-  const handleSuggestionSelect = (suggestion: SuggestionItem) => {
-    inlineCompletionBlockedByDeleteRef.current = false;
-    inlineCompletionTargetRef.current = null;
-    inlineCompletionDisplayRef.current = null;
-    onChange(suggestion.url);
-    setShowSuggestions(false);
-    setSuggestions([]);
-    setSelectedIndex(-1);
-    onSubmit(suggestion.url);
-  };
-
   const handleSuggestionClick = (suggestion: SuggestionItem) => {
     handleSuggestionSelect(suggestion);
   };
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest?.('[data-autocomplete-submit="true"]')) {
+        return;
+      }
       if (suggestionsRef.current && !suggestionsRef.current.contains(event.target as Node)) {
         setShowSuggestions(false);
+        setSelectedIndex(-1);
       }
     };
 
@@ -589,8 +694,7 @@ const AutoComplete = ({ value, onChange, onSubmit, placeholder, className }: Aut
       lastQueryRef.current = "";
       lastCandidatePoolRef.current = [];
       inlineCompletionBlockedByDeleteRef.current = false;
-      inlineCompletionTargetRef.current = null;
-      inlineCompletionDisplayRef.current = null;
+      inlineCompletionRef.current = null;
       recentHistoryPoolRef.current = null;
       recentHistoryPromiseRef.current = null;
       recentBookmarkPoolRef.current = null;
@@ -715,6 +819,8 @@ const AutoComplete = ({ value, onChange, onSubmit, placeholder, className }: Aut
       )}
     </div>
   );
-};
+});
+
+AutoComplete.displayName = "AutoComplete";
 
 export default AutoComplete;

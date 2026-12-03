@@ -52,9 +52,15 @@ export const getSearchQueryVariants = (query) => {
 };
 
 export const getInlineCompletionText = (url) => {
-  const normalizedUrl = normalizeUrlForMatch(url);
-  const slashIndex = normalizedUrl.indexOf("/");
-  return slashIndex >= 0 ? normalizedUrl.slice(0, slashIndex) : normalizedUrl;
+  try {
+    const parsed = new URL(url);
+    return parsed.host.toLowerCase().replace(WWW_PREFIX, "");
+  } catch {
+    const normalizedUrl = normalizeUrlForMatch(url);
+    const authority = normalizedUrl.split(/[/?#]/, 1)[0];
+    const atIndex = authority.lastIndexOf("@");
+    return atIndex >= 0 ? authority.slice(atIndex + 1) : authority;
+  }
 };
 
 const getHostnamePrefixMatch = (normalizedQuery, url) => {
@@ -97,29 +103,97 @@ export const shouldUseFallbackPool = (query) => {
     || normalizedQuery.includes(" ");
 };
 
+const isLocalHostnameForDefaultScheme = (hostname) => {
+  const lower = hostname.toLowerCase();
+  if (lower === "localhost" || lower === "::1" || lower === "[::1]") return true;
+
+  const match = hostname.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (!match) return false;
+
+  const octets = match.slice(1).map((value) => Number(value));
+  if (octets.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return false;
+
+  const [a, b] = octets;
+  return (
+    a === 127 ||
+    a === 10 ||
+    (a === 192 && b === 168) ||
+    (a === 172 && b >= 16 && b <= 31)
+  );
+};
+
+const parseInlineCandidateUrl = (url) => {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return null;
+    }
+    if (!parsed.hostname) {
+      return null;
+    }
+
+    const defaultProtocol = isLocalHostnameForDefaultScheme(parsed.hostname) ? "http:" : "https:";
+    return {
+      targetUrl: `${parsed.origin}/`,
+      committedText:
+        parsed.protocol === defaultProtocol
+          ? parsed.host
+          : `${parsed.protocol}//${parsed.host}`,
+    };
+  } catch {
+    return null;
+  }
+};
+
 export const getInlineCompletionCandidate = (query, url) => {
   const normalizedQuery = normalizeQuery(query);
   if (!normalizedQuery || /\s/.test(query)) return null;
 
+  const parsedTarget = parseInlineCandidateUrl(url);
+  if (!parsedTarget) return null;
+
   const match = getHostnamePrefixMatch(normalizedQuery, url);
   if (!match) return null;
 
-  const committedText = match.hostname;
-  const previewText =
+  const matchedPreviewBase =
     match.matchType === "host-prefix"
-      ? committedText
-      : committedText.slice(match.startIndex);
+      ? match.hostname
+      : match.hostname.slice(match.startIndex);
 
-  if (previewText.length <= normalizedQuery.length) {
+  if (matchedPreviewBase.length <= normalizedQuery.length) {
     return null;
   }
 
+  const previewText = `${query}${matchedPreviewBase.slice(normalizedQuery.length)}`;
+
   return {
     previewText,
-    committedText,
-    targetUrl: url,
+    committedText: parsedTarget.committedText,
+    targetUrl: parsedTarget.targetUrl,
     matchType: match.matchType,
   };
+};
+
+export const resolveSubmissionValue = ({
+  currentValue,
+  selectedSuggestionUrl = null,
+  inlineCompletion = null,
+}) => {
+  if (selectedSuggestionUrl) {
+    return selectedSuggestionUrl;
+  }
+
+  if (
+    inlineCompletion?.targetUrl &&
+    (
+      inlineCompletion.previewText === currentValue ||
+      inlineCompletion.committedText === currentValue
+    )
+  ) {
+    return inlineCompletion.targetUrl;
+  }
+
+  return currentValue;
 };
 
 export const matchesSuggestion = (normalizedQuery, item) => {
