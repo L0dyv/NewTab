@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from "react";
-import { Settings, SlidersHorizontal, Search, Puzzle, ArrowRight } from "lucide-react";
+import { Settings, SlidersHorizontal, Search, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import AutoComplete, { type AutoCompleteHandle } from "@/components/AutoComplete";
@@ -27,6 +27,22 @@ import DockBar from "@/components/macos/DockBar";
 import Launchpad from "@/components/macos/Launchpad";
 import { useI18n } from "@/hooks/useI18n";
 import type { QuickLink, QuickLinkGroup } from "@/lib/types";
+
+// 与 Chrome 工具栏一致的正向扩展拼图轮廓图标（线宽与 Lucide 图标对齐）
+const ChromeExtensionsIcon = ({ className }: { className?: string }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.75}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+  >
+    <path d="M5 20a1.5 1.5 0 0 1-1.5-1.5v-3.1a2.25 2.25 0 1 0 0-4.3V7.5A1.5 1.5 0 0 1 5 6h3.1a2.25 2.25 0 1 1 4.3 0H16a1.5 1.5 0 0 1 1.5 1.5v3.1a2.25 2.25 0 1 1 0 4.3v3.6A1.5 1.5 0 0 1 16 20H5z" />
+  </svg>
+);
 
 const Index = () => {
   const { t, locale } = useI18n();
@@ -503,7 +519,7 @@ const Index = () => {
           className="text-muted-foreground/50 hover:text-foreground"
           title={t('index.openBrowserSettings')}
         >
-          <SlidersHorizontal className="h-[18px] w-[18px]" strokeWidth={1.75} />
+          <Settings className="h-[18px] w-[18px]" strokeWidth={1.75} />
         </Button>
         <Button
           variant="ghost"
@@ -512,7 +528,7 @@ const Index = () => {
           className="text-muted-foreground/50 hover:text-foreground"
           title={t('index.openExtensions')}
         >
-          <Puzzle className="h-[18px] w-[18px]" strokeWidth={1.75} />
+          <ChromeExtensionsIcon className="h-[18px] w-[18px]" />
         </Button>
 
         <div className="mx-1.5 h-4 w-px bg-foreground/12" />
@@ -525,7 +541,7 @@ const Index = () => {
           className="text-muted-foreground hover:text-foreground"
           title={t('index.openSettings')}
         >
-          <Settings className="h-[18px] w-[18px]" strokeWidth={1.75} />
+          <SlidersHorizontal className="h-[18px] w-[18px]" strokeWidth={1.75} />
         </Button>
       </div>
 

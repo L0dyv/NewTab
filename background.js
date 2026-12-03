@@ -1133,14 +1133,22 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
     // 处理打开扩展程序页面的请求
     if (message && message.type === "OPEN_EXTENSIONS_PAGE") {
-        chrome.tabs.create({ url: "chrome://extensions" });
+        if (typeof sender.tab?.id === "number") {
+            chrome.tabs.update(sender.tab.id, { url: "chrome://extensions" });
+        } else {
+            chrome.tabs.create({ url: "chrome://extensions" });
+        }
         sendResponse({ success: true });
         return false;
     }
 
     // 处理打开浏览器设置页面的请求
     if (message && message.type === "OPEN_BROWSER_SETTINGS") {
-        chrome.tabs.create({ url: "chrome://settings" });
+        if (typeof sender.tab?.id === "number") {
+            chrome.tabs.update(sender.tab.id, { url: "chrome://settings" });
+        } else {
+            chrome.tabs.create({ url: "chrome://settings" });
+        }
         sendResponse({ success: true });
         return false;
     }
