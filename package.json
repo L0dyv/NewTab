@@ -10,7 +10,7 @@
     "build:ext": "node scripts/build-extension.js",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node tests/google-to-kagi.test.js && node tests/autocomplete-matching.test.js && node tests/hostname-autocomplete-index.test.js && node tests/quick-link-groups.test.js && node tests/macos-dock.test.js && node tests/macos-dock-structure.test.js",
+    "test": "node tests/google-to-kagi.test.js && node tests/autocomplete-matching.test.js && node tests/hostname-autocomplete-index.test.js && node tests/quick-link-groups.test.js && node tests/popup-quick-links.test.js && node tests/macos-dock.test.js && node tests/macos-dock-structure.test.js",
     "sync-version": "node -e \"const fs=require('fs');const pkg=JSON.parse(fs.readFileSync('./package.json','utf8'));const m=JSON.parse(fs.readFileSync('./manifest.json','utf8'));const full=pkg.version;const numeric=full.split('-')[0];m.version=numeric;if(full.includes('-')){m.version_name=full;}else{delete m.version_name;}fs.writeFileSync('./manifest.json',JSON.stringify(m,null,2)+'\\n');console.log('Synced version to '+full+' (manifest '+numeric+')')\"",
     "version": "npm run sync-version && git add package.json manifest.json",
     "package:zip": "npm run build && powershell -NoProfile -ExecutionPolicy Bypass -Command \"New-Item -ItemType Directory -Force -Path release | Out-Null; Compress-Archive -Path release\\\\extensions\\\\* -DestinationPath release\\\\NewTab-$env:npm_package_version.zip -Force\""

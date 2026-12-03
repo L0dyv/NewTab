@@ -37,6 +37,9 @@ const messages: Record<Locale, Record<string, string>> = {
         'popup.moved': '已移动到分组',
         'popup.openInNewTab': '搜索结果在新标签页打开',
         'popup.addPageUrl': '将收藏：',
+        'popup.pin': '固定到弹窗',
+        'popup.unpin': '取消固定',
+        'popup.pinLimitReached': '最多固定 4 个，请先取消其他固定项',
 
         // 自动完成
         'autocomplete.history': '历史',
@@ -77,6 +80,7 @@ const messages: Record<Locale, Record<string, string>> = {
         'quickLinks.deleteWarning': '删除后无法恢复。',
         'quickLinks.skipConfirm': '下次不再提示',
         'quickLinks.confirmDeleteBtn': '确认删除',
+        'quickLinks.pinRequiresEnabled': '启用后才能固定到弹窗',
 
         // 搜索引擎配置
         'searchEngines.title': '搜索引擎配置',
@@ -195,6 +199,9 @@ const messages: Record<Locale, Record<string, string>> = {
         'contextMenu.delete': '删除',
         'contextMenu.moveToGroup': '移动到分组',
         'contextMenu.ungrouped': '未分组',
+        'contextMenu.pinToPopup': '固定到弹窗',
+        'contextMenu.unpinFromPopup': '从弹窗取消固定',
+        'contextMenu.pinLimitReached': '弹窗已固定满 4 个',
 
         // Dock 与全部展示
         'dock.showAll': '全部展示',
@@ -235,6 +242,9 @@ const messages: Record<Locale, Record<string, string>> = {
         'popup.moved': 'Moved to group',
         'popup.openInNewTab': 'Open results in new tab',
         'popup.addPageUrl': 'Will save:',
+        'popup.pin': 'Pin to popup',
+        'popup.unpin': 'Unpin',
+        'popup.pinLimitReached': 'Up to 4 pinned — unpin one first',
 
         // Autocomplete
         'autocomplete.history': 'History',
@@ -275,6 +285,7 @@ const messages: Record<Locale, Record<string, string>> = {
         'quickLinks.deleteWarning': 'This action cannot be undone.',
         'quickLinks.skipConfirm': "Don't ask again",
         'quickLinks.confirmDeleteBtn': 'Confirm Delete',
+        'quickLinks.pinRequiresEnabled': 'Enable link before pinning to popup',
 
         // Search engines config
         'searchEngines.title': 'Search Engine Configuration',
@@ -393,6 +404,9 @@ const messages: Record<Locale, Record<string, string>> = {
         'contextMenu.delete': 'Delete',
         'contextMenu.moveToGroup': 'Move to Group',
         'contextMenu.ungrouped': 'Ungrouped',
+        'contextMenu.pinToPopup': 'Pin to Popup',
+        'contextMenu.unpinFromPopup': 'Unpin from Popup',
+        'contextMenu.pinLimitReached': 'Popup pins full (4/4)',
 
         // Dock and show all
         'dock.showAll': 'Show All',

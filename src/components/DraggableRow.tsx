@@ -1,10 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Trash2, GripVertical, Loader2, Pencil, Check, X } from "lucide-react";
+import { Trash2, GripVertical, Loader2, Pencil, Check, X, Pin } from "lucide-react";
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { t } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import type { QuickLink, QuickLinkGroup } from "@/lib/types";
 
 interface DraggableRowProps {
@@ -20,6 +21,8 @@ interface DraggableRowProps {
     onCancelEditing: () => void;
     onRemoveLink: (id: string) => void;
     onToggleEnabled: (id: string, enabled: boolean) => void;
+    onTogglePin: (id: string) => void;
+    canPinMore: boolean;
     onConfirmDelete: (id: string) => void;
 }
 
@@ -36,6 +39,8 @@ const DraggableRow = ({
     onCancelEditing,
     onRemoveLink,
     onToggleEnabled,
+    onTogglePin,
+    canPinMore,
     onConfirmDelete,
 }: DraggableRowProps) => {
     const { setNodeRef, attributes, listeners, transform, transition } = useSortable({ id: link.id });
@@ -59,6 +64,21 @@ const DraggableRow = ({
         e.stopPropagation();
         onStartEditing(link);
     };
+
+    const handlePinClick = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        onTogglePin(link.id);
+    };
+
+    const isPinned = link.pinnedInPopup === true;
+    const pinDisabled = !isPinned && (link.enabled === false || !canPinMore);
+    const pinTitle = isPinned
+        ? t('popup.unpin')
+        : link.enabled === false
+            ? t('quickLinks.pinRequiresEnabled')
+            : !canPinMore
+                ? t('popup.pinLimitReached')
+                : t('popup.pin');
 
     const sortedGroups = [...groups].sort((a, b) => a.order - b.order);
 
@@ -136,6 +156,22 @@ const DraggableRow = ({
                 <div className="text-xs text-muted-foreground truncate">{link.url}</div>
             </div>
             <div className="flex-shrink-0 flex gap-1">
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={handlePinClick}
+                    disabled={pinDisabled}
+                    title={pinTitle}
+                    aria-label={pinTitle}
+                    className={cn(
+                        "h-7 w-7 p-0",
+                        isPinned
+                            ? "bg-foreground/[0.08] text-foreground hover:bg-foreground/[0.12]"
+                            : "text-muted-foreground hover:text-foreground"
+                    )}
+                >
+                    <Pin className={cn("h-3.5 w-3.5", isPinned && "fill-current")} />
+                </Button>
                 <Button
                     variant="ghost"
                     size="sm"

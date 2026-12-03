@@ -1,5 +1,6 @@
 import { SearchEngine, defaultSearchEngines, mergeBuiltinEngines } from './defaultSearchEngines';
 import { setStoredValue, removeStoredValue } from './storage';
+import { RECENT_QUICK_LINKS_STORAGE_KEY } from './popupQuickLinks';
 import type { QuickLink, QuickLinkGroup } from './types';
 
 export type { QuickLink } from './types';
@@ -165,6 +166,12 @@ export function validateSettings(data: unknown): { valid: boolean; error?: strin
         }
         if (!link.url || typeof link.url !== 'string') {
             return { valid: false, error: '无效的快速链接配置：缺少 url' };
+        }
+        if (link.pinnedInPopup !== undefined && typeof link.pinnedInPopup !== 'boolean') {
+            return { valid: false, error: '无效的快速链接配置：pinnedInPopup 必须是布尔值' };
+        }
+        if (link.pinnedAt !== undefined && typeof link.pinnedAt !== 'number') {
+            return { valid: false, error: '无效的快速链接配置：pinnedAt 必须是数字' };
         }
     }
 
@@ -357,6 +364,7 @@ export async function resetAllSettings(): Promise<void> {
     localStorage.removeItem('searchEngines');
     localStorage.removeItem('quickLinks');
     localStorage.removeItem('quickLinkGroups');
+    localStorage.removeItem(RECENT_QUICK_LINKS_STORAGE_KEY);
     localStorage.removeItem('currentSearchEngine');
     localStorage.removeItem('deletedBuiltinIds');
     localStorage.removeItem('openSearchInNewTab');

@@ -66,6 +66,9 @@ interface DockBarProps {
   onCopy: (url: string) => void;
   onMoveToGroup: (linkId: string, groupId: string | undefined) => void;
   onRemoveLink: (linkId: string) => void;
+  onTogglePinLink: (linkId: string) => void;
+  canPinMore: boolean;
+  onRecordLinkUse: (linkId: string) => void;
 }
 
 interface Slot {
@@ -87,6 +90,9 @@ export default function DockBar({
   onCopy,
   onMoveToGroup,
   onRemoveLink,
+  onTogglePinLink,
+  canPinMore,
+  onRecordLinkUse,
 }: DockBarProps) {
   const { t } = useI18n();
 
@@ -498,7 +504,10 @@ export default function DockBar({
           onCopy={onCopy}
           onMoveToGroup={onMoveToGroup}
           onRemove={onRemoveLink}
+          onTogglePin={onTogglePinLink}
+          canPinMore={canPinMore}
           onOpenLink={closeStack}
+          onRecordUse={onRecordLinkUse}
           onEditingChange={handleEditingLinkChange}
         />
       )}

@@ -1,7 +1,13 @@
-import { useEffect, useState } from "react";
-import { Settings, Search, Plus, Check, ArrowRight, ChevronDown, FolderInput } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Settings, Search, Plus, Check, ArrowRight, ChevronDown, FolderInput, Pin, PinOff } from "lucide-react";
 import AutoComplete from "@/components/AutoComplete";
 import { Button } from "@/components/ui/button";
+import {
+    ContextMenu,
+    ContextMenuContent,
+    ContextMenuItem,
+    ContextMenuTrigger,
+} from "@/components/ui/context-menu";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -14,6 +20,14 @@ import { useTheme } from "@/hooks/useTheme";
 import { SearchEngine, defaultSearchEngines, mergeBuiltinEngines } from "@/lib/defaultSearchEngines";
 import { getStoredValue, migrateLocalStorageToSync, setStoredValue } from "@/lib/storage";
 import { sortQuickLinkGroups } from "@/lib/quickLinkGroups";
+import {
+    MAX_POPUP_QUICK_LINKS,
+    countPinnedQuickLinks,
+    readRecentQuickLinkIds,
+    recordQuickLinkUse,
+    selectPopupQuickLinks,
+    toggleQuickLinkPin,
+} from "@/lib/popupQuickLinks";
 import { ensureUrlHasProtocol } from "@/lib/url";
 import { buildSearchEngineUrl } from "@/lib/searchEngineUrl";
 import QuickLinkIcon from "@/components/QuickLinkIcon";
@@ -24,8 +38,8 @@ export default function Popup() {
     const { t } = useI18n();
     const [query, setQuery] = useState("");
     const { theme } = useTheme();
-    const [showQuickLinks, setShowQuickLinks] = useState(false);
     const [showShortcutHints, setShowShortcutHints] = useState(false);
+    const [recentQuickLinkIds, setRecentQuickLinkIds] = useState<string[]>(readRecentQuickLinkIds);
 
     const readOpenSearchInNewTabPopup = () => {
         try {
@@ -56,9 +70,10 @@ export default function Popup() {
         try {
             const saved = localStorage.getItem('quickLinks');
             if (saved) {
-                return JSON.parse(saved)
-                    .map((link: QuickLink) => ({ ...link, enabled: link.enabled !== false }))
-                    .filter((link: QuickLink) => link.enabled);
+                return JSON.parse(saved).map((link: QuickLink) => ({
+                    ...link,
+                    enabled: link.enabled !== false,
+                }));
             }
         } catch {
             /* ignore */
@@ -118,11 +133,13 @@ export default function Popup() {
             const mergedEngines = mergeBuiltinEngines(storedEngines);
             setSearchEngines(mergedEngines);
 
-            const normalizedLinks = storedLinks
-                .map((link) => ({ ...link, enabled: link.enabled !== false }))
-                .filter((link) => link.enabled);
+            const normalizedLinks = storedLinks.map((link) => ({
+                ...link,
+                enabled: link.enabled !== false,
+            }));
             setQuickLinks(normalizedLinks);
             setQuickLinkGroups(storedGroups);
+            setRecentQuickLinkIds(readRecentQuickLinkIds());
 
             if (storedEngineId) {
                 setSearchEngine(storedEngineId);
@@ -148,11 +165,13 @@ export default function Popup() {
             const mergedEngines = mergeBuiltinEngines(storedEngines);
             setSearchEngines(mergedEngines);
 
-            const normalizedLinks = storedLinks
-                .map((link) => ({ ...link, enabled: link.enabled !== false }))
-                .filter((link) => link.enabled);
+            const normalizedLinks = storedLinks.map((link) => ({
+                ...link,
+                enabled: link.enabled !== false,
+            }));
             setQuickLinks(normalizedLinks);
             setQuickLinkGroups(storedGroups);
+            setRecentQuickLinkIds(readRecentQuickLinkIds());
 
             if (storedEngineId) {
                 setSearchEngine(storedEngineId);
@@ -167,10 +186,14 @@ export default function Popup() {
         return () => window.removeEventListener('settings:updated', handler);
     }, []);
 
-    // 根据快速链接数量决定是否显示
-    useEffect(() => {
-        setShowQuickLinks(quickLinks.length > 0 && quickLinks.length <= 4);
-    }, [quickLinks]);
+    // Popup 展示规则：已固定（最多 4 个）优先，空位按最近使用补齐，再不足用原顺序兜底
+    const popupQuickLinks = useMemo(
+        () => selectPopupQuickLinks(quickLinks, recentQuickLinkIds, MAX_POPUP_QUICK_LINKS),
+        [quickLinks, recentQuickLinkIds]
+    );
+    const showQuickLinks = popupQuickLinks.length > 0;
+    const pinnedCount = useMemo(() => countPinnedQuickLinks(quickLinks), [quickLinks]);
+    const canPinMore = pinnedCount < MAX_POPUP_QUICK_LINKS;
 
     // 导航函数：根据设置决定在当前标签页还是新标签页打开
     const navigateTo = (url: string) => {
@@ -259,9 +282,29 @@ export default function Popup() {
         }
     };
 
-    // 打开快速链接
-    const handleQuickLinkClick = (url: string) => {
-        navigateTo(url);
+    // 打开快速链接并记录最近使用
+    const handleQuickLinkClick = (link: QuickLink) => {
+        const nextRecent = recordQuickLinkUse(link.id);
+        setRecentQuickLinkIds(nextRecent);
+        navigateTo(ensureUrlHasProtocol(link.url));
+    };
+
+    // 切换快速链接在弹窗中的固定状态
+    const handleTogglePin = async (linkId: string) => {
+        const existingLinks = await getStoredValue<QuickLink[]>('quickLinks', []);
+        const normalized = existingLinks.map((link) => ({
+            ...link,
+            enabled: link.enabled !== false,
+        }));
+        const updated = toggleQuickLinkPin(normalized, linkId);
+        if (updated === normalized) return;
+
+        await setStoredValue('quickLinks', updated);
+        setQuickLinks(updated);
+
+        if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+            chrome.runtime.sendMessage({ type: 'QUICK_LINKS_UPDATED' });
+        }
     };
 
     // 打开浏览器设置页面
@@ -324,7 +367,7 @@ export default function Popup() {
                     link.id === existing.id ? { ...link, groupId } : link
                 );
                 await setStoredValue('quickLinks', moved);
-                setQuickLinks(moved.filter(l => l.enabled));
+                setQuickLinks(moved.map((l) => ({ ...l, enabled: l.enabled !== false })));
 
                 if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
                     chrome.runtime.sendMessage({ type: 'QUICK_LINKS_UPDATED' });
@@ -345,7 +388,7 @@ export default function Popup() {
             };
             const updated = [...existingLinks, newLink];
             await setStoredValue('quickLinks', updated);
-            setQuickLinks(updated.filter(l => l.enabled));
+            setQuickLinks(updated.map((l) => ({ ...l, enabled: l.enabled !== false })));
 
             // 通知其他页面（如 newtab）刷新快速链接
             if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
@@ -520,26 +563,87 @@ export default function Popup() {
                         </div>
                     </div>
 
-                    {/* 快速链接。名称随图标一起显示，这里和首页是同一个问题：
-                        纯图标在 favicon 重复或过于相似时无法分辨 */}
+                    {/* 快速链接：Pin 优先 + 最近使用补位，最多 4 个 */}
                     {showQuickLinks && (
                         <div className="mt-auto grid grid-cols-4 gap-1">
-                            {quickLinks.slice(0, 4).map((link) => (
-                                <button
-                                    key={link.id}
-                                    type="button"
-                                    className="group flex flex-col items-center gap-1.5 rounded-xl px-1 py-2 transition-colors duration-150 hover:bg-foreground/[0.06] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                    onClick={() => handleQuickLinkClick(link.url)}
-                                    title={link.name}
-                                >
-                                    <span className="block transition-transform duration-200 group-hover:scale-110">
-                                        <QuickLinkIcon name={link.name} url={link.url} icon={link.icon} size={28} />
-                                    </span>
-                                    <span className="w-full truncate text-center text-[10px] leading-none text-foreground/75">
-                                        {link.name}
-                                    </span>
-                                </button>
-                            ))}
+                            {popupQuickLinks.map((link) => {
+                                const isPinned = link.pinnedInPopup === true;
+                                const pinDisabled = !isPinned && !canPinMore;
+                                const pinTitle = isPinned
+                                    ? t('popup.unpin')
+                                    : pinDisabled
+                                        ? t('popup.pinLimitReached')
+                                        : t('popup.pin');
+
+                                return (
+                                    <ContextMenu key={link.id}>
+                                        <ContextMenuTrigger asChild>
+                                            <div className="group relative">
+                                                <button
+                                                    type="button"
+                                                    className="flex w-full flex-col items-center gap-1.5 rounded-xl px-1 py-2 transition-colors duration-150 hover:bg-foreground/[0.06] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                    onClick={() => handleQuickLinkClick(link)}
+                                                    onAuxClick={(e) => {
+                                                        if (e.button === 1) {
+                                                            const nextRecent = recordQuickLinkUse(link.id);
+                                                            setRecentQuickLinkIds(nextRecent);
+                                                            if (typeof chrome !== 'undefined' && chrome.tabs?.create) {
+                                                                chrome.tabs.create({ url: ensureUrlHasProtocol(link.url), active: false });
+                                                            }
+                                                        }
+                                                    }}
+                                                    title={link.name}
+                                                >
+                                                    <span className="block transition-transform duration-200 group-hover:scale-110">
+                                                        <QuickLinkIcon name={link.name} url={link.url} icon={link.icon} size={28} />
+                                                    </span>
+                                                    <span className="w-full truncate text-center text-[10px] leading-none text-foreground/75">
+                                                        {link.name}
+                                                    </span>
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    disabled={pinDisabled}
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        void handleTogglePin(link.id);
+                                                    }}
+                                                    aria-label={pinTitle}
+                                                    title={pinTitle}
+                                                    className={cn(
+                                                        "absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full transition-all duration-150 outline-none focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring",
+                                                        isPinned
+                                                            ? "opacity-75 text-foreground/80 hover:opacity-100 hover:bg-foreground/10"
+                                                            : pinDisabled
+                                                                ? "opacity-0 group-hover:opacity-35 text-muted-foreground cursor-not-allowed"
+                                                                : "opacity-0 group-hover:opacity-80 text-muted-foreground hover:opacity-100 hover:text-foreground hover:bg-foreground/10"
+                                                    )}
+                                                >
+                                                    <Pin className={cn("h-2.5 w-2.5", isPinned && "fill-current")} />
+                                                </button>
+                                            </div>
+                                        </ContextMenuTrigger>
+                                        <ContextMenuContent>
+                                            <ContextMenuItem
+                                                disabled={pinDisabled}
+                                                onClick={() => void handleTogglePin(link.id)}
+                                            >
+                                                {isPinned ? (
+                                                    <>
+                                                        <PinOff className="mr-2 h-3.5 w-3.5" />
+                                                        {t('contextMenu.unpinFromPopup')}
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Pin className="mr-2 h-3.5 w-3.5" />
+                                                        {pinDisabled ? t('contextMenu.pinLimitReached') : t('contextMenu.pinToPopup')}
+                                                    </>
+                                                )}
+                                            </ContextMenuItem>
+                                        </ContextMenuContent>
+                                    </ContextMenu>
+                                );
+                            })}
                         </div>
                     )}
 

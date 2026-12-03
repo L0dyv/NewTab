@@ -14,6 +14,12 @@ import {
   renameQuickLinkGroup,
   setQuickLinkGroupIcon,
 } from "@/lib/quickLinkGroups";
+import {
+  MAX_POPUP_QUICK_LINKS,
+  countPinnedQuickLinks,
+  recordQuickLinkUse,
+  toggleQuickLinkPin,
+} from "@/lib/popupQuickLinks";
 import { buildDockSections } from "@/lib/macosDock";
 import { ensureUrlHasProtocol } from "@/lib/url";
 import { buildSearchEngineUrl } from "@/lib/searchEngineUrl";
@@ -375,6 +381,20 @@ const Index = () => {
     setQuickLinks(links => renameQuickLink(links, linkId, name));
   };
 
+  // 切换快速链接在弹窗中的固定状态
+  const canPinMore = useMemo(
+    () => countPinnedQuickLinks(quickLinks) < MAX_POPUP_QUICK_LINKS,
+    [quickLinks]
+  );
+
+  const togglePinLink = (linkId: string) => {
+    setQuickLinks(links => toggleQuickLinkPin(links, linkId));
+  };
+
+  const recordLinkUse = (linkId: string) => {
+    recordQuickLinkUse(linkId);
+  };
+
   const addGroup = (name: string) => {
     const maxOrder = quickLinkGroups.reduce((max, g) => Math.max(max, g.order), -1);
     setQuickLinkGroups([...quickLinkGroups, { id: `group-${Date.now()}`, name, order: maxOrder + 1 }]);
@@ -604,6 +624,9 @@ const Index = () => {
           onCopy={copyToClipboard}
           onMoveToGroup={moveToGroup}
           onRemoveLink={confirmRemoveQuickLink}
+          onTogglePinLink={togglePinLink}
+          canPinMore={canPinMore}
+          onRecordLinkUse={recordLinkUse}
         />
       </div>
 
@@ -620,6 +643,9 @@ const Index = () => {
           onCopy={copyToClipboard}
           onMoveToGroup={moveToGroup}
           onRemoveLink={confirmRemoveQuickLink}
+          onTogglePinLink={togglePinLink}
+          canPinMore={canPinMore}
+          onRecordLinkUse={recordLinkUse}
         />
       )}
 

@@ -38,6 +38,7 @@ interface GroupStackProps extends LinkActions {
    *  两边必须取同一个值，否则锚点会按另一种形态计算。*/
   fanLimit: number;
   onOpenLink: () => void;
+  onRecordUse?: (linkId: string) => void;
   onEditingChange?: (editing: boolean) => void;
 }
 
@@ -47,6 +48,7 @@ interface FanLinkItemProps extends LinkActions {
   index: number;
   labelsLeft: boolean;
   onOpenLink: () => void;
+  onRecordUse?: (linkId: string) => void;
   onEditingChange?: (editing: boolean) => void;
 }
 
@@ -59,7 +61,10 @@ function FanLinkItem({
   onCopy,
   onMoveToGroup,
   onRemove,
+  onTogglePin,
+  canPinMore,
   onOpenLink,
+  onRecordUse,
   onEditingChange,
 }: FanLinkItemProps) {
   const {
@@ -102,6 +107,8 @@ function FanLinkItem({
         onCopy={onCopy}
         onMoveToGroup={onMoveToGroup}
         onRemove={onRemove}
+        onTogglePin={onTogglePin}
+        canPinMore={canPinMore}
       >
         {isRenaming ? (
           <div
@@ -128,7 +135,15 @@ function FanLinkItem({
           <a
             href={ensureUrlHasProtocol(link.url)}
             title={link.name}
-            onClick={onOpenLink}
+            onClick={() => {
+              onRecordUse?.(link.id);
+              onOpenLink();
+            }}
+            onAuxClick={(e) => {
+              if (e.button === 1) {
+                onRecordUse?.(link.id);
+              }
+            }}
             className={cn(
               "group flex items-center gap-2.5 outline-none",
               !labelsLeft && "flex-row-reverse"
@@ -163,7 +178,10 @@ export default function GroupStack({
   onCopy,
   onMoveToGroup,
   onRemove,
+  onTogglePin,
+  canPinMore,
   onOpenLink,
+  onRecordUse,
   onEditingChange,
 }: GroupStackProps) {
   const { t } = useI18n();
@@ -214,7 +232,10 @@ export default function GroupStack({
               onCopy={onCopy}
               onMoveToGroup={onMoveToGroup}
               onRemove={onRemove}
+              onTogglePin={onTogglePin}
+              canPinMore={canPinMore}
               onOpenLink={onOpenLink}
+              onRecordUse={onRecordUse}
               onEditingChange={onEditingChange}
             />
           ))}
@@ -249,7 +270,10 @@ export default function GroupStack({
               onCopy={onCopy}
               onMoveToGroup={onMoveToGroup}
               onRemove={onRemove}
+              onTogglePin={onTogglePin}
+              canPinMore={canPinMore}
               onOpen={onOpenLink}
+              onRecordUse={onRecordUse}
               onEditingChange={onEditingChange}
             />
           ))}

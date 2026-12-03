@@ -19,6 +19,9 @@ interface LaunchpadProps {
   onCopy: (url: string) => void;
   onMoveToGroup: (linkId: string, groupId: string | undefined) => void;
   onRemoveLink: (linkId: string) => void;
+  onTogglePinLink: (linkId: string) => void;
+  canPinMore: boolean;
+  onRecordLinkUse: (linkId: string) => void;
 }
 
 /**
@@ -33,6 +36,9 @@ export default function Launchpad({
   onCopy,
   onMoveToGroup,
   onRemoveLink,
+  onTogglePinLink,
+  canPinMore,
+  onRecordLinkUse,
 }: LaunchpadProps) {
   const { t } = useI18n();
   const [query, setQuery] = useState("");
@@ -230,7 +236,10 @@ export default function Launchpad({
                       onCopy={onCopy}
                       onMoveToGroup={onMoveToGroup}
                       onRemove={onRemoveLink}
+                      onTogglePin={onTogglePinLink}
+                      canPinMore={canPinMore}
                       onOpen={onClose}
+                      onRecordUse={onRecordLinkUse}
                     />
                   ))}
                 </div>

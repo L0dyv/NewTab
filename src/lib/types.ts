@@ -7,6 +7,8 @@ export interface QuickLink {
     icon?: string;
     enabled?: boolean;
     groupId?: string;
+    pinnedInPopup?: boolean;
+    pinnedAt?: number;
 }
 
 export interface QuickLinkGroup {

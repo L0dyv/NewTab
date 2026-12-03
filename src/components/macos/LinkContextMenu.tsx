@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from "react";
-import { Copy, FolderInput, Pencil, Trash2 } from "lucide-react";
+import { Copy, FolderInput, Pencil, Pin, PinOff, Trash2 } from "lucide-react";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -19,6 +19,8 @@ export interface LinkActions {
   onCopy: (url: string) => void;
   onMoveToGroup: (linkId: string, groupId: string | undefined) => void;
   onRemove: (linkId: string) => void;
+  onTogglePin: (linkId: string) => void;
+  canPinMore: boolean;
 }
 
 interface LinkContextMenuProps extends Omit<LinkActions, "onRename"> {
@@ -40,10 +42,14 @@ export default function LinkContextMenu({
   onCopy,
   onMoveToGroup,
   onRemove,
+  onTogglePin,
+  canPinMore,
 }: LinkContextMenuProps) {
   const { t } = useI18n();
   const hasAnyGroup = groups.length > 0;
   const renamingRef = useRef(false);
+  const isPinned = link.pinnedInPopup === true;
+  const pinDisabled = !isPinned && !canPinMore;
 
   return (
     <ContextMenu>
@@ -71,6 +77,23 @@ export default function LinkContextMenu({
         <ContextMenuItem onClick={() => onCopy(link.url)}>
           <Copy className="mr-2 h-4 w-4" />
           {t("contextMenu.copyLink")}
+        </ContextMenuItem>
+
+        <ContextMenuItem
+          disabled={pinDisabled}
+          onClick={() => onTogglePin(link.id)}
+        >
+          {isPinned ? (
+            <>
+              <PinOff className="mr-2 h-4 w-4" />
+              {t("contextMenu.unpinFromPopup")}
+            </>
+          ) : (
+            <>
+              <Pin className="mr-2 h-4 w-4" />
+              {pinDisabled ? t("contextMenu.pinLimitReached") : t("contextMenu.pinToPopup")}
+            </>
+          )}
         </ContextMenuItem>
 
         {hasAnyGroup && (

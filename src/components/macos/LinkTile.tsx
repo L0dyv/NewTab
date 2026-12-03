@@ -11,6 +11,7 @@ interface LinkTileProps extends LinkActions {
   iconSize?: number;
   className?: string;
   onOpen?: () => void;
+  onRecordUse?: (linkId: string) => void;
   onEditingChange?: (editing: boolean) => void;
 }
 
@@ -27,7 +28,10 @@ export default function LinkTile({
   onCopy,
   onMoveToGroup,
   onRemove,
+  onTogglePin,
+  canPinMore,
   onOpen,
+  onRecordUse,
   onEditingChange,
 }: LinkTileProps) {
   const {
@@ -48,6 +52,8 @@ export default function LinkTile({
       onCopy={onCopy}
       onMoveToGroup={onMoveToGroup}
       onRemove={onRemove}
+      onTogglePin={onTogglePin}
+      canPinMore={canPinMore}
     >
       {isRenaming ? (
         <div
@@ -77,7 +83,15 @@ export default function LinkTile({
         <a
           href={ensureUrlHasProtocol(link.url)}
           title={link.name}
-          onClick={onOpen}
+          onClick={() => {
+            onRecordUse?.(link.id);
+            onOpen?.();
+          }}
+          onAuxClick={(e) => {
+            if (e.button === 1) {
+              onRecordUse?.(link.id);
+            }
+          }}
           className={cn(
             "group flex flex-col items-center gap-2 rounded-xl px-2 py-3",
             "hover:bg-foreground/[0.06] active:bg-foreground/[0.1]",

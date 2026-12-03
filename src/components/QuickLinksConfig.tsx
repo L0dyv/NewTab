@@ -35,6 +35,12 @@ import { isLocalHostname } from "@/lib/url";
 import type { QuickLink, QuickLinkGroup } from "@/lib/types";
 import GroupTabs from "@/components/GroupTabs";
 import { applyQuickLinkEdit, updateQuickLinkDraft } from "@/lib/quickLinkGroups";
+import {
+  MAX_POPUP_QUICK_LINKS,
+  countPinnedQuickLinks,
+  setQuickLinkEnabled,
+  toggleQuickLinkPin,
+} from "@/lib/popupQuickLinks";
 
 interface QuickLinksConfigProps {
   links: QuickLink[];
@@ -241,11 +247,14 @@ const QuickLinksConfig = ({ links, onLinksChange, groups, onGroupsChange }: Quic
   };
 
   const toggleEnabled = (id: string, enabled: boolean) => {
-    const updatedLinks = links.map(link =>
-      link.id === id ? { ...link, enabled } : link
-    );
-    onLinksChange(updatedLinks);
+    onLinksChange(setQuickLinkEnabled(links, id, enabled));
   };
+
+  const togglePin = (id: string) => {
+    onLinksChange(toggleQuickLinkPin(links, id));
+  };
+
+  const canPinMore = countPinnedQuickLinks(links) < MAX_POPUP_QUICK_LINKS;
 
   return (
     <div className="space-y-0">
@@ -285,6 +294,8 @@ const QuickLinksConfig = ({ links, onLinksChange, groups, onGroupsChange }: Quic
                     onCancelEditing={cancelEditing}
                     onRemoveLink={removeLink}
                     onToggleEnabled={toggleEnabled}
+                    onTogglePin={togglePin}
+                    canPinMore={canPinMore}
                     onConfirmDelete={setConfirmDeleteId}
                   />
                 ))}
